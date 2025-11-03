@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UFT-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>    
+
+    <script>
+        //#region Creacion de escenario
+        function CrearMuros()
+        {
+            for(let iCont = 0; iCont < rows; iCont++)
+            {
+                let pixelesSobrantes = fondo.clientWidth % columns;
+                let pixelesAñadidos = 0;
+
+                HuecoTotal = fondo.clientWidth - (fondo.clientWidth / (columns + separacionBloquesX)*columns)  //Espacio total entre todas las columnas
+                Hueco = HuecoTotal / (columns+1);       //Width que tiene cada hueco entre las columnas
+
+                for(let iCont2 = 0; iCont2 < columns; iCont2++)
+                {
+                    if(pixelesAñadidos < pixelesSobrantes)   //Añade un pixel extra a cada bloque dependiendo de cuantos sobren en total
+                    {
+                        wid = Math.trunc((fondo.clientWidth / (columns + separacionBloquesX))+1)  + "px";
+                        lef = (parseInt(wid)*iCont2) + (Hueco * (iCont2+1)) + "px";
+                        pixelesAñadidos++;
+                    }
+                    else  //una vez se asignan todos los sobrantes se asigna una width y un left de manera normal
+                    {
+                        wid = Math.trunc(fondo.clientWidth / (columns + separacionBloquesX))  + "px";
+                        lef = (parseInt(wid)*iCont2 + pixelesSobrantes) + (Hueco * (iCont2+1)) + "px";
+                    }
+   
+                    hght = AlturaBloques+"px";
+                    tp = (parseInt(hght)*iCont + margenTecho + iCont*separacionBloquesY) + "px";
+
+                                                                             //Formula para que se repitan los sprites
+                    bloques.push(new (Clases("Bloque"))(tp, lef, wid, hght, iCont - 8*(Math.trunc(iCont/8))));
+                }
+            }   
+            
+            return bloques;
+        }
+
+        function CrearBordes()
+        {
+            for(let iCont = 0; iCont < 2; iCont++) //CrearEsquinas
+            {                
+                wid = "20px";
+                hght = "20px";
+
+                tp = -parseInt(hght) + "px";
+
+                tfm = null;
+
+                if(iCont == 0) //Esquina izq
+                {
+                    lft = -parseInt(wid) + "px";
+                }
+                if(iCont == 1) //Esquina der
+                {
+                    lft = fondo.clientWidth + "px";
+                    tfm = "scaleX(-1)";
+                }
+
+                bordes.push(new (Clases("Borde"))(tp, lft, wid, hght, 1, tfm)) //(0=Borde, 1=Esquina, 2=Modulo)            
+            }
+
+            for(let iCont = 0; iCont < 3; iCont++) //CrearBordes
+            {
+                wid = "20px";
+                hght = fondo.clientHeight + "px";
+                tp = "0px";
+
+                tfm = null;
+
+                if(iCont == 0)  //Borde izq
+                {
+                    lft = -parseInt(wid)+"px";
+                }
+                if(iCont == 1)  //Borde der
+                {
+                    lft = fondo.clientWidth + "px";
+                }
+                if(iCont == 2)  //Borde superior
+                {
+                    hght = fondo.clientWidth +"px"; //Al rotar 90 grados width y height se invierten
+                    tp = -parseInt(hght)/2 - parseInt(wid)/2 +"px";
+                    lft = parseInt(hght)/2 - parseInt(wid)/2 + "px";  //para colocarlo en la parte superior se tiene en cuenta que al rotarse se coloca en el medio de su posición original   
+               
+                    tfm =  "rotate(90deg)";//Rotar el borde superior para que esté horizontal
+                }
+
+                bordes.push(new (Clases("Borde"))(tp, lft, wid, hght, 0, tfm))
+            }
+
+            let colocarParedIzq = true;
+            for(let iCont = 0; iCont < modulosPared + modulosTecho; iCont++)  //CrearModulos de los bordes
+            {        
+                wid = "20px";
+                hght = "64px";
+
+                tfm = null;
+
+                if(iCont < modulosTecho) //Creacion de los módulos del techo
+                {
+                    let separacionModulos = fondo.clientWidth / (modulosTecho+1); //hay un espacio extra en el medio
+                    tp = -parseInt(hght)/2 - parseInt(wid)/2 + "px";
+                    lft = separacionModulos*(iCont+1) - parseInt(hght)/4  + "px";
+
+                    tfm = "rotate(90deg)";
+                }
+                else  //Creacion de los módulos de la pared
+                {
+                    let separacionModulos = fondo.clientHeight / modulosPared;
+                    tp = separacionModulos * (iCont-modulosTecho) + "px";                    
+                    
+                    if(colocarParedIzq) //Pared izquierda
+                    {
+                        lft = -parseInt(wid) + "px";
+
+                        if(iCont >= modulosTecho + modulosPared -1)  //Una vez termina la pared izquierda retrocede el contador para hacer lo mismo en la pared derecha
+                        {
+                            colocarParedIzq = false;    
+                            iCont = iCont - modulosPared; //pone el contador de nuevo en el primer modulo de pared                    
+                        }
+                    } 
+                    else //Pared derecha
+                    {
+                        lft = fondo.clientWidth + "px";
+                    }
+                }
+
+                bordes.push(new (Clases("Borde"))(tp, lft, wid, hght, 2, tfm))
+            }
+        }
+
+        function CrearUI()
+        {
+            for(let iCont = 0; iCont < vidasMax; iCont++) //Crear Vidas
+            {
+                wid= "30px";
+                hght = "10px";
+                tp = fondo.clientHeight - parseInt(hght) + "px";
+                lft = parseInt(wid)*iCont + iCont*separacionVidas + "px";
+
+                vidas.push(new (Clases("Vida"))(tp, lft, wid, hght));
+
+                if(numVidas <= iCont)
+                {
+                    vidas[iCont].objAsociado.style.visibility = "hidden";
+                }
+            }
+        }
+     
+        function ColocarNave(naveWidth)
+        {
+            componentesNave = nave.getElementsByTagName("img");
+            componentesNave[0].style.left = "0px";
+            componentesNave[0].style.top = "0px";
+            componentesNave[0].style.width = "14px";
+
+            componentesNave[1].style.left = parseInt(componentesNave[0].style.width) + "px";
+            componentesNave[1].style.top = "2px";
+            componentesNave[1].style.width = parseInt(naveWidth) - 28 + "px";
+            
+            componentesNave[2].style.left = parseInt(componentesNave[1].style.width) + parseInt(componentesNave[1].style.left) + "px";
+            componentesNave[2].style.top = "0px";   
+            componentesNave[2].style.width = "14px";           
+        }
+        //#endregion
+
+        //#region Juego
+        function Nave(input)
+        {
+            //Si mueve el ratón entra aqui
+            if(input.clientX != undefined) 
+            {
+                if(input.clientX < fondo.offsetLeft + parseInt(nave.style.width)/2)
+                {
+                    nave.style.left = "0px";
+                }
+                else if(fondo.offsetLeft + fondo.clientWidth - parseInt(nave.style.width)/2 < input.clientX)
+                {
+                    nave.style.left = fondo.clientWidth - parseInt(nave.style.width) + "px";
+                }
+                else
+                {
+                    nave.style.left = input.clientX - fondo.clientLeft - fondo.clientWidth - parseInt(nave.style.width) + "px";
+                }
+            }
+            //Si está usando las teclas entra aqui
+            else
+            {         
+                if(String.fromCharCode(input.charCode) == "a")
+                {
+                    if(parseInt(nave.style.left) - naveSpeed < 0)
+                    {
+                        nave.style.left = "0px";
+                    }
+                    else
+                    {
+                        nave.style.left = (parseInt(nave.style.left) - naveSpeed + "px"); 
+                    }
+                }
+                if(String.fromCharCode(input.charCode) == "d")
+                {
+                    if(fondo.clientWidth < parseInt(nave.style.left) + parseInt(nave.style.width) + naveSpeed)
+                    {
+                        nave.style.left = fondo.clientWidth - parseInt(nave.style.width) + "px";
+                    }
+                    else
+                    {
+                        nave.style.left = (parseInt(nave.style.left) + naveSpeed + "px");
+                    }
+                }
+            }
+
+            for(let iCont = 0; iCont < pelotas.length; iCont++)
+            {
+                if(!pelotas[iCont].pelotaLanzada)
+                {
+                    pelotas[iCont].objAsociado.style.left = parseInt(nave.style.left) + pelotas[iCont].posicionPelota + "px";
+                }   
+            }
+
+            if(laserActivo)
+            {
+                moduloLaser.objAsociado.style.left = parseInt(nave.style.left) + parseInt(nave.style.width)/2 - parseInt(moduloLaser.objAsociado.style.width)/2 + "px"; 
+
+                laser.objAsociado.style.left = parseInt(nave.style.left) + parseInt(nave.style.width)/2 - parseInt(laser.objAsociado.style.width)/2 + "px"; 
+            }
+         
+            //Lanzar la pelota
+            for(let iCont = 0; iCont < pelotas.length; iCont++)
+            {
+                if(!pelotas[iCont].pelotaLanzada && String.fromCharCode(input.charCode) == " ")
+                {
+                    if(sticky)
+                    {
+                        pelotas[iCont].pelotaY = -1;   //Al reiniciar el juego manda la pelota hacia abajo para que las físicas de la nave calculen hacia donde va la pelota
+                        pelotas[iCont].pelotaLanzada = true;
+                        rebotesStickyActual--;
+
+                        sticky = false;
+                        if(0 < rebotesStickyActual)
+                        {                      
+                            setTimeout(function(){sticky = true}, 100);  //Deja un tiempo donde sticky es false para que pueda hacer un rebote de salida sin que se vuelva a quedar pegada
+                        }
+                        else
+                        {
+                            pelotas[iCont].objAsociado.src = "pelota.png";
+                        }
+                    }
+                    else
+                    {
+                        gameIntervalId = setInterval(Update, 1000/fps);
+                        pelotas[iCont].pelotaLanzada = true;
+
+                        if(startMensaje.objAsociado != null)
+                        {
+                            startMensaje.objAsociado.style.visibility = "hidden";
+                            clearInterval(startInterval);
+                        }
+                    }
+                }
+            }
+        }
+
+        function MoveBall(numPelota)
+        {   
+            pelotas[numPelota].objAsociado.style.top = (parseInt(pelotas[numPelota].objAsociado.style.top) - pelotas[numPelota].pelotaY + "px");
+            pelotas[numPelota].objAsociado.style.left = (parseInt(pelotas[numPelota].objAsociado.style.left) + pelotas[numPelota].pelotaX + "px");
+        }
+
+        function SumarPuntos(nuevosPuntos)
+        {
+            puntos = puntos + nuevosPuntos;
+
+            pnts = document.getElementById("puntos");
+            pnts.textContent = puntos;
+
+            puntosHS = document.getElementById("puntosHS");
+            if(parseInt(puntosHS.textContent) < parseInt(pnts.textContent))
+            {
+                puntosHS.textContent = pnts.textContent;
+            }
+        }
+
+        function Reset()
+        {
+            nave = document.getElementById("nave");
+
+            nave.style.top = fondo.clientHeight - 75 + "px";
+            nave.style.left = fondo.clientWidth/2 - parseInt(nave.style.width)/2 + "px";
+
+            pelotas[0].objAsociado.style.top = parseInt(nave.style.top) - parseInt(pelotas[0].objAsociado.style.height) + "px";
+            pelotas[0].objAsociado.style.left = parseInt(nave.style.left) + parseInt(nave.style.width)/2 - parseInt(pelotas[0].objAsociado.style.width)/2 + "px";
+
+            pelotas[0].pelotaLanzada = false;
+            
+
+            clearInterval(gameIntervalId);
+
+            if(misilesActivados || laserActivo) //Si el item misiles esta activo lo desactiva y devuelve a la nave su sprite original
+            {                
+                let partesNave = nave.getElementsByTagName("img");
+                partesNave[0].setAttribute("src", "naveIzq.png");
+                partesNave[1].setAttribute("src", "naveMedio.png");
+                partesNave[2].setAttribute("src", "naveDer.png")
+            }
+
+            if(misilesActivados)
+            {
+                clearInterval(misilesInterval);
+            }
+            if(laserActivo)
+            {
+                clearInterval(laserInterval);
+                clearInterval(activateAttackLaserInterval);
+                laserActivo = false;
+                
+                fondo.removeChild(laser.objAsociado);
+                fondo.removeChild(moduloLaser.objAsociado);
+                fondo.removeChild(colisionSprite.objAsociado);
+            }
+            if(tamanoActual == 0)
+            {
+                velocidad = Math.abs(naveMediaWidth-parseInt(nave.style.width)) / (1000*transitionTime);
+                let setTamanoId = setInterval(function(){CambiarTamNave(true)}, (1/velocidad));
+                setTimeout(function(){nave.style.width=naveMediaWidth+"px"; clearInterval(setTamanoId); cambiandoTamano = false}, transitionTime*1000);
+                tamanoActual = 1;
+            }
+            if(tamanoActual == 2)
+            {
+                velocidad = Math.abs(naveMediaWidth-parseInt(nave.style.width)) / (1000*transitionTime);
+                let setTamanoId = setInterval(function(){CambiarTamNave(false)}, (1/velocidad));
+                setTimeout(function(){nave.style.width=naveMediaWidth+"px"; clearInterval(setTamanoId);cambiandoTamano = false}, transitionTime*1000);
+                tamanoActual = 1;
+            }
+            if(barreraActiva)
+            {
+                barreraActiva = false;
+                acumulacionBarrera = 0;
+                
+                for(let iCont = 0; iCont < barrera.objAsociado.length; iCont++)
+                {
+                    barrera.objAsociado[iCont].style.visibility = "hidden";
+                }
+            }
+            fps = 60;
+
+            //Elimina todos los items
+            numItems = items.length;
+            for(let iCont = 0; iCont < numItems; iCont++)
+            {
+                items[0].objAsociado.parentNode.removeChild(items[0].objAsociado);
+                items.splice(0, 1);
+            }
+            animaciones = 0;
+            //Elimina todos los misiles que pudiera haber del item misiles
+            numMisiles = misiles.length;
+            for(let iCont = 0; iCont < numMisiles; iCont++)
+            {
+                misiles[0].objAsociado.parentNode.removeChild(misiles[0].objAsociado);
+                misiles.splice(0, 1)
+            }
+            //Elimina todas las pelotas sobrantes
+            while(1 < pelotas.length)
+            {
+                pelotas[0].objAsociado.parentNode.removeChild(pelotas[1].objAsociado);
+                pelotas.splice(1, 1);
+            }
+
+            setTimeout(function(){    //Despues del reset si no ha empezado en x segundos crea el mensaje
+                if(!pelotas[0].pelotaLanzada && !sticky)
+                {
+                    startMensaje = new (Clases("Mensaje"))("PRESS SPACE TO PLAY", fondo.clientHeight/2 + 100 + "px", 25);
+                    startInterval = setInterval(function()
+                    {
+                        startMensaje.objAsociado.style.visibility = "visible";
+                        setTimeout(function()
+                        {
+                            startMensaje.objAsociado.style.visibility = "hidden";
+                        }, 1000)
+                    }, 2000);
+                }
+            }, 7500)
+
+
+            //Resetea todos los valores
+            sticky = false;
+            rebotesStickyActual = 0;
+            pelotas[0].objAsociado.src = "pelota.png";
+            lose = false;
+            win = false;
+            pelotas[0].posicionPelota = parseInt(nave.style.width)/2 - parseInt(pelotas[0].objAsociado.style.width)/2;
+
+
+            document.onkeypress = Nave;
+            document.onmousemove = Nave;
+        }
+        //#endregion
+
+        //#region Colisiones
+        function CheckCollisionNave(numPelota)
+        {
+
+            //Que la esquina superior de la pelota se encuentre entre la esquina superior e inferior de la nave
+            if(parseInt(pelotas[numPelota].objAsociado.style.top) > parseInt(nave.style.top) - parseInt(pelotas[0].objAsociado.style.height) && (parseInt(pelotas[numPelota].objAsociado.style.top) < parseInt(nave.style.top) + parseInt(nave.style.height))
+                //Que la esquina derecha de la pelota este a la derecha (left=mayor)que la esquina izquierda de la nave && Que la esquina izquierda de la pelota este a la izquierda (left=menor) que la esquina derecha de la nave
+                && (parseInt(pelotas[numPelota].objAsociado.style.left) + parseInt(pelotas[numPelota].objAsociado.style.width) > parseInt(nave.style.left) && parseInt(pelotas[numPelota].objAsociado.style.left) < parseInt(nave.style.left) + parseInt(nave.style.width)))
+            {
+                let NumSegmentos = 10;
+                let DistanciaBolaNave = (parseInt(pelotas[numPelota].objAsociado.style.left) + parseInt(pelotas[numPelota].objAsociado.style.width)/2) - parseInt(nave.style.left)  //Distancia desde la mitad de la bola hasta el principio de la nave
+                let SegmentoNave = DistanciaBolaNave * NumSegmentos / parseInt(nave.style.width); //Regla de tres
+                //SegementoNave indica donde estaria el medio de la bola suponiendo que la nave tiene 10u de width                
+
+                if(sticky)
+                {
+                    pelotas[numPelota].pelotaX = 0;
+                    pelotas[numPelota].pelotaY = 0;
+                    pelotas[numPelota].pelotaLanzada = false;
+                    pelotas[numPelota].posicionPelota = parseInt(pelotas[0].objAsociado.style.left) - parseInt(nave.style.left);
+                    pelotas[numPelota].objAsociado.style.top = parseInt(nave.style.top) - parseInt(pelotas[numPelota].objAsociado.style.height) + "px";
+                }
+                else
+                {
+                    if(SegmentoNave > NumSegmentos)   //Se tiene en cuenta el centro de la bola, por lo que puede ir mas alla del numero de segmentos
+                    {
+                        pelotas[numPelota].pelotaX = 5;
+                        pelotas[numPelota].pelotaY = 1;
+                    }
+                    else
+                    {
+                        pelotas[numPelota].pelotaX = -5;
+                        pelotas[numPelota].pelotaY = 1;
+                        for(let iCont = 0; iCont < Math.trunc(SegmentoNave); iCont++)   //-5,1 / -4,2 / -3,3 / -2,4 / -1,5 / 1,5 / 2,4 / 3,3 / 4,2 / 5,1   Posibles Vectores
+                        {
+                            pelotas[numPelota].pelotaX++;
+
+                            if(iCont < 4)
+                            {
+                                pelotas[numPelota].pelotaY++;
+                            }
+                            else if(iCont == 4)  //para que salte el (6,0)  //4 para que salte la mitad(10/2 empezando por 0) 
+                            {
+                                pelotas[numPelota].pelotaX++;
+                            }
+                            else
+                            {
+                                pelotas[numPelota].pelotaY--;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function CheckCollisionBloques(numPelota)
+        {
+            rebote = false;
+
+            for(let iCont = 0; iCont < bloques.length; iCont++)
+            {
+                if(!rebote)
+                {
+                    if((DentroBloque(parseInt(pelotas[numPelota].objAsociado.style.left), parseInt(pelotas[numPelota].objAsociado.style.top), bloques[iCont].objAsociado))  //Si alguna de las 4 esquinas de la pelota entra en el bloque
+                    ||(DentroBloque(parseInt(pelotas[numPelota].objAsociado.style.left) + parseInt(pelotas[numPelota].objAsociado.style.width), parseInt(pelotas[numPelota].objAsociado.style.top), bloques[iCont].objAsociado))
+                    ||(DentroBloque(parseInt(pelotas[numPelota].objAsociado.style.left), parseInt(pelotas[numPelota].objAsociado.style.top) +  parseInt(pelotas[numPelota].objAsociado.style.height), bloques[iCont].objAsociado))
+                    ||(DentroBloque(parseInt(pelotas[numPelota].objAsociado.style.left) + parseInt(pelotas[numPelota].objAsociado.style.width), parseInt(pelotas[numPelota].objAsociado.style.top) + parseInt(pelotas[numPelota].objAsociado.style.height), bloques[iCont].objAsociado)))
+                    {
+                        if(!penetrabilidad)
+                        {
+                            //Compara la distancia entre la esquina dentro del bloque y los bordes del mismo. Si la distancia más corta es hacia un borde vertical, ejecuta un choque vertical. Igual para horizontal
+                            if(Math.abs((parseInt(bloques[iCont].objAsociado.style.top)+parseInt(bloques[iCont].objAsociado.style.height)) - parseInt(pelotas[numPelota].objAsociado.style.top)) < Math.abs((parseInt(pelotas[numPelota].objAsociado.style.left)+parseInt(pelotas[numPelota].objAsociado.style.width)) - parseInt(bloques[iCont].objAsociado.style.left))
+                            && Math.abs((parseInt(bloques[iCont].objAsociado.style.top)+parseInt(bloques[iCont].objAsociado.style.height)) - parseInt(pelotas[numPelota].objAsociado.style.top)) < Math.abs((parseInt(bloques[iCont].objAsociado.style.left)+parseInt(bloques[iCont].objAsociado.style.width)) - (parseInt(pelotas[numPelota].objAsociado.style.left)))
+                            ||
+                            Math.abs((parseInt(pelotas[numPelota].objAsociado.style.top)+parseInt(pelotas[numPelota].objAsociado.style.height)) - parseInt(bloques[iCont].objAsociado.style.top)) < Math.abs((parseInt(pelotas[numPelota].objAsociado.style.left)+parseInt(pelotas[numPelota].objAsociado.style.width)) - parseInt(bloques[iCont].objAsociado.style.left))
+                            && Math.abs((parseInt(pelotas[numPelota].objAsociado.style.top)+parseInt(pelotas[numPelota].objAsociado.style.height)) - parseInt(bloques[iCont].objAsociado.style.top)) < Math.abs(parseInt(bloques[iCont].objAsociado.style.left+parseInt(bloques[iCont].objAsociado.style.width)) - (parseInt(pelotas[numPelota].objAsociado.style.left))))
+                            {
+                                pelotas[numPelota].pelotaY = pelotas[numPelota].pelotaY * -1;
+                            }
+                            else
+                            {
+                                pelotas[numPelota].pelotaX = pelotas[numPelota].pelotaX * -1;
+                            }
+                        }
+                        rebote = true;
+                        bloques[iCont].objAsociado.parentNode.removeChild(bloques[iCont].objAsociado);
+                        bloques.splice(iCont, 1);
+                    }
+                }
+            }
+        }
+
+        function CheckCollisionPared(numPelota)
+        {
+            //Pared Derecha                                                                                                                     //Pared Izquierda
+            if(parseInt(pelotas[numPelota].objAsociado.style.left) >= fondo.clientWidth - parseInt(pelotas[numPelota].objAsociado.style.width) || parseInt(pelotas[numPelota].objAsociado.style.left) < 0)  //Choque Horizontal
+            {
+                pelotas[numPelota].pelotaX = pelotas[numPelota].pelotaX * -1;
+            }
+
+            //Choque techo
+            if(parseInt(pelotas[numPelota].objAsociado.style.top) < 0)                                       //Choque Vertical
+            {
+                pelotas[numPelota].pelotaY = pelotas[numPelota].pelotaY * -1;
+            }
+            //Choque Suelo
+            if(parseInt(pelotas[numPelota].objAsociado.style.top) > fondo.clientHeight - parseInt(pelotas[numPelota].objAsociado.style.height))
+            {
+                if(win)//Impide que se pierda una vez rotos todos los bloques
+                {
+                    pelotas[numPelota].pelotaY = pelotas[numPelota].pelotaY * -1;
+                }
+                else
+                {
+                    lose = true;
+                    if(pelotas.length != 1) //Si es la última pelota no la elimina, para recolocarla de nuevo
+                    {
+                        pelotas[0].objAsociado.parentNode.removeChild(pelotas[numPelota].objAsociado);
+                        pelotas.splice(numPelota, 1);
+                    }
+                    else 
+                    {
+                        pelotas[0].objAsociado.setAttribute("Lost", true);  //Un atributa para que sepa que ha perdido la ultima, se quitara más tarde en el mismo frame
+                    }
+                }
+            }
+        }
+
+        function DentroBloque(left, top, bloque)
+        {
+            if(((left > parseInt(bloque.style.left)) && (left < (parseInt(bloque.style.left) + bloque.clientWidth)))
+            &&((top > parseInt(bloque.style.top)) && (top < parseInt(bloque.style.top) + bloque.clientHeight)))
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        //#endregion
+
+        //#region Item
+        function CrearItem(coordenadaY, coordenadaX)
+        {
+            if(items.length < itemsMaximo)
+            {
+                let numItem = parseInt(Math.floor(Math.random() * itemsDisponibles)); 
+
+                //ForzarItem:
+                //numItem = 0;      //Misiles
+                //numItem = 1;      //Aumento
+                //numItem = 2;      //Reduccion
+                //numItem = 3;      //Speed
+                //numItem = 4;      //Sticky
+                //numItem = 5;      //Penetrabilidad
+                //numItem = 6;      //Multriplicacion
+                //numItem = 7;      //Vidas
+                //numItem = 8;      //Barrera
+                //numItem = 9;      //Laser
+
+                items.push(new (Clases("Item"))(coordenadaY + "px", coordenadaX + "px", numItem));  
+
+                Animacion(items[items.length-1], 0, -numItem*8, 16, 100)
+                
+                        //En caso de que ya exista un item en el juego, se resetea el intervalo para que mueva el antiguo y el nuevo item
+                clearInterval(itemIntervalId);
+                itemIntervalId = setInterval(function(){MoveItem(itemIntervalId)}, 1000/fps);
+            }
+        }
+     
+        function MoveItem(itemIntervalId)
+        {
+            //Al destruir el item directamente accede a todos los demas items que esten usando esta función, 
+            //por lo que se tienen en cuenta de manera colectiva para eliminar unicamente el que corresponda            
+            for(let iCont = 0; iCont < items.length; iCont++)
+            {
+                items[iCont].objAsociado.style.top = (parseInt(items[iCont].objAsociado.style.top) + 1 + "px");
+
+                //Si alguna de las 4 esquinas del item entra dentro de la nave
+                if((DentroBloque(parseInt(items[iCont].objAsociado.style.left), parseInt(items[iCont].objAsociado.style.top), nave))
+                ||(DentroBloque(parseInt(items[iCont].objAsociado.style.left) + parseInt(items[iCont].objAsociado.style.width), parseInt(items[iCont].objAsociado.style.top), nave))
+                ||(DentroBloque(parseInt(items[iCont].objAsociado.style.left), parseInt(items[iCont].objAsociado.style.top) + parseInt(items[iCont].objAsociado.style.height), nave))
+                ||(DentroBloque(parseInt(items[iCont].objAsociado.style.left) + parseInt(items[iCont].objAsociado.style.width), parseInt(items[iCont].objAsociado.style.top) + parseInt(items[iCont].objAsociado.style.height), nave)))
+                {
+                    EfectoItem(items[iCont].numItem);
+
+                    items[iCont].objAsociado.parentNode.removeChild(items[iCont].objAsociado);
+                    items.splice(iCont, 1);
+                    animaciones--;
+                }
+                else if(parseInt(items[iCont].objAsociado.style.top) > fondo.clientHeight) //Si toca el fondo se elimina el item
+                {              
+                    items[iCont].objAsociado.parentNode.removeChild(items[iCont].objAsociado);
+                    items.splice(iCont, 1);
+                    animaciones--;
+                }
+            }
+
+            if(items.length == 0) //Si no quedan items que mover, se elimina el intervalo
+            {
+                clearInterval(itemIntervalId);
+            }
+        }
+
+        function EfectoItem(itemNum)
+        {
+            switch(itemNum)
+            {
+                case 0:  //Misiles
+
+                    if(misilesActivados)
+                    {
+                        acumulacionMisiles++;
+                    }
+
+                    misilesActivados = true;
+
+                    if(acumulacionMisiles == 0)
+                    {          
+                        let partesNave = nave.getElementsByTagName("img");
+                        partesNave[0].setAttribute("src", "naveIzqLaser.png");
+                        partesNave[1].setAttribute("src", "naveMedioLaser.png");
+                        partesNave[2].setAttribute("src", "naveDerLaser.png");          
+
+                        misilesInterval = setInterval(function(){CrearMisil()}, tiempoMisil);                    
+                    }
+
+                    setTimeout(function()
+                    {
+                        if(acumulacionMisiles == 0)
+                        {
+                            clearInterval(misilesInterval);
+                            misilesActivados = false;
+
+                            let partesNave = nave.getElementsByTagName("img");
+                            partesNave[0].setAttribute("src", "naveIzq.png");
+                            partesNave[1].setAttribute("src", "naveMedio.png");
+                            partesNave[2].setAttribute("src", "naveDer.png"); 
+                        }
+                        else
+                        {
+                            acumulacionMisiles--;
+                        }
+                    }, duracionMisiles);
+                    break;
+                case 1:  //Aumento
+
+                    TamanoItem(2, naveGrandeWidth, true)
+                    break;
+                case 2:  //Reduccion
+
+                    TamanoItem(0, navePequenaWidth, false)
+                    break;
+                case 3:  //Speed
+                    
+                    fps = fps + aumentoVelocidad;
+
+                    clearInterval(gameIntervalId);
+                    gameIntervalId = setInterval(Update, 1000/(fps));
+
+                    setTimeout(function()
+                    {
+                        fps = fps - aumentoVelocidad
+
+                        if(fps < 60) //Esto puede pasar en una transición entre partidas
+                        {
+                            fps = 60;
+                        }
+
+                        clearInterval(gameIntervalId);
+                        gameIntervalId = setInterval(Update, 1000/(fps));
+                    }, tiempoVelocidad);
+                    
+                    break;
+                case 4:  //Sticky
+                    
+                    sticky = true;              
+                    rebotesStickyActual = rebotesStickyMax;
+                    pelotas[0].objAsociado.src = "pelotaSticky.png";
+                    
+                    if(penetrabilidad)
+                    {
+                        penetrabilidad = false; 
+                        acumulacionPen = 0; 
+                    }
+
+                    while(1 < pelotas.length) //Si se activa el efecto destruye todas las pelotas menos la primera
+                    {
+                        pelotas[0].objAsociado.parentNode.removeChild(pelotas[1].objAsociado);
+                        pelotas.splice(1, 1);
+                    }
+                    break;
+                case 5:  //Penetrabilidad
+                 
+                    if(sticky)
+                    {
+                        sticky = false;             //En caso de que este activo el item sticky lo desactiva
+                        rebotesStickyActual = 0;
+                        
+                        if(!pelotas[0].pelotaLanzada)
+                        {
+                            pelotas[0].pelotaY = -1;
+                            pelotas[0].pelotaLanzada = true;
+                        }
+                    }
+
+                    for(let iCont = 0; iCont < pelotas.length; iCont++)
+                    {
+                        pelotas[iCont].objAsociado.src = "pelotaPen.png";
+                    }
+                    
+                    if(penetrabilidad)   //Si el efecto ya esta activo al coger el item suma una acumulacion para que no se tenga en cuenta el final del efecto del item anterior
+                    {
+                        acumulacionPen++;
+                    }
+                    
+
+                    penetrabilidad = true;  
+
+                    penTimeout = setTimeout(function()
+                    {
+                        if(acumulacionPen > 0)
+                        {
+                            acumulacionPen--;
+                        }
+                        else if(penetrabilidad)
+                        {
+                            penetrabilidad = false
+                            for(let iCont = 0; iCont < pelotas.length; iCont++)
+                            {
+                                pelotas[iCont].objAsociado.src = "pelota.png";
+                            }
+                        }
+                    }, tiempoPen);
+                                  
+                    break;
+                case 6:  //Multriplicacion
+
+                    if(sticky)
+                    {
+                        sticky = false;             //En caso de que este activo el item sticky lo desactiva
+                        rebotesStickyActual = 0;
+                        pelotas[0].objAsociado.src = "pelota.png";
+                    }
+
+                    if(!pelotas[0].pelotaLanzada)   //0 ya que al usar sticky solo puede haber una pelota
+                    {
+                        //6 porque en este mismo frame se va a dividir la pelota teniendo en cuenta su vector de velocidad, 
+                        //el cual normalmente se calcularia en el siguiente frame al rebotar la pelota con la nave al darle un vectorY = -1
+                        //por lo que al usar el item de triplicación teniendo una pelota atrapada con el item sticky siempre dará el mismo resultado sin importar en que parte de la nave esté atrapada la pelota
+                        pelotas[0].pelotaY = 6; 
+                        pelotas[0].pelotaLanzada = true;
+                    }
+                    Triplicacion();
+                    break;
+                case 7:  //Vidas
+                    if(numVidas < vidasMax)
+                    {
+                        vidas[numVidas].objAsociado.style.visibility = "visible";
+                        numVidas++;
+                    }
+                    break;
+                case 8:  //Barrera                 
+                    if(barreraActiva)
+                    {
+                        acumulacionBarrera++;
+                    }
+                    else
+                    {
+                        barreraActiva = true;
+                        for(let iCont = 0; iCont < barrera.objAsociado.length; iCont++)
+                        {
+                            barrera.objAsociado[iCont].style.visibility = "visible";
+                        }
+                    }
+                    
+                    let FlashInterval;
+                    setTimeout(function()                   
+                    {
+                        if(acumulacionBarrera <= 0)
+                        {
+                            FlashInterval = setInterval(function()
+                            {
+                                barrera.objAsociado[1].src = "escudoRojo.png";
+
+                                setTimeout(function()
+                                {
+                                    barrera.objAsociado[1].src = "escudo.png";
+                                }, 50);
+                            }, 250)
+                        }
+                    }, tiempoBarrera-1000)
+
+                    setTimeout(function()                   
+                    {
+                        if(acumulacionBarrera >= 1)
+                        {
+                            acumulacionBarrera--;
+                        }
+                        else
+                        {
+                            clearInterval(FlashInterval);
+
+                            for(let iCont = 0; iCont < barrera.objAsociado.length; iCont++)
+                            {
+                                barrera.objAsociado[iCont].style.opacity = 1.0;
+                            }
+                            let VanishInterval = setInterval(function()
+                            {               
+                                for(let iCont = 0; iCont < barrera.objAsociado.length; iCont++)
+                                {
+                                    barrera.objAsociado[iCont].style.opacity = parseFloat(barrera.objAsociado[iCont].style.opacity) - 0.2;
+                                }     
+                                
+                                if(barrera.objAsociado[0].style.opacity <= 0)
+                                {
+                                    clearInterval(VanishInterval);
+
+                                    for(let iCont = 0; iCont < barrera.objAsociado.length; iCont++)
+                                    {
+                                        barrera.objAsociado[iCont].style.visibility = "hidden";
+                                        barrera.objAsociado[iCont].style.opacity = 1.0;
+                                    }
+
+                                    barreraActiva = false;
+                                }
+                            }, 1000/fps)
+                        }                       
+                    }, tiempoBarrera)
+                    break;
+                case 9:  //Laser
+
+                    if(!laserActivo)
+                    {
+                        laserActivo = true;
+
+                        wid = "62px";  //width y height del modulo
+                        hght = "26px";
+                        moduloLaser = new (Clases("ModuloLaser"))(parseInt(nave.style.top) - parseInt(hght)+2 + "px", parseInt(nave.style.left) + parseInt(nave.style.width)/2 - parseInt(wid)/2 + "px", wid, hght);      //Creación Modulo
+
+                        wid = "50px";  //width y height del laser
+                        hght = "0px";
+                        laser = new (Clases("Laser"))(parseInt(nave.style.top) - parseInt(moduloLaser.objAsociado.style.height) - parseInt(hght)+2 + "px", parseInt(nave.style.left) + parseInt(nave.style.width)/2 - parseInt(wid)/2 + "px", wid, hght);      //Creación Laser
+
+                        colisionSprite = new(Clases("Colision"))();      //Creación Sprite colision
+
+
+                        let partesNave = nave.getElementsByTagName("img");            //Cambio sprite nave a laser
+                        partesNave[0].setAttribute("src", "naveIzqLaser.png");
+                        partesNave[1].setAttribute("src", "naveMedioLaser.png");
+                        partesNave[2].setAttribute("src", "naveDerLaser.png"); 
+                        
+                        setTimeout(function() //Después de crear todo, tras un delay, aplica logica al laser para que se expanda
+                        {
+                            laserInterval = setInterval(function(){Laser(laser, colisionSprite)}, 1000/fps);
+                            activateAttackLaserInterval = setInterval(function(){laserAttack = true}, intervaloAtaqueLaser);  //Este intervalo activa cada x tiempo la posibilidad de romper bloques para el laser
+
+                            setTimeout(function()   //Cuando termina el laser, elimina la logica y esconde el laser para eliminarlo todo a la vez
+                            {
+                                clearInterval(laserInterval);
+                                clearInterval(activateAttackLaserInterval);
+                                laser.objAsociado.style.visibility = "hidden";
+                                colisionSprite.objAsociado.style.visibility = "hidden";    
+
+                                setTimeout(function() //Tras otro delay elimina el laser y su modulo
+                                {
+                                    if(laserActivo) //En caso de que haya perdido mientras el laser esté activo esto se desactiva en Reset() y aqui intentaria elimnar algo que ya esta eliminado
+                                    {
+                                        laserActivo = false;
+                                        laser.objAsociado.parentNode.removeChild(laser.objAsociado);
+                                        moduloLaser.objAsociado.parentNode.removeChild(moduloLaser.objAsociado)
+                                        colisionSprite.objAsociado.parentNode.removeChild(colisionSprite.objAsociado);
+
+                                        if(!misilesActivados) //Si no tiene el item misiles devuelve el sprite original, si lo tiene se encargará ese item de devolverlo
+                                        {
+                                            let partesNave = nave.getElementsByTagName("img");
+                                            partesNave[0].setAttribute("src", "naveIzq.png");
+                                            partesNave[1].setAttribute("src", "naveMedio.png");
+                                            partesNave[2].setAttribute("src", "naveDer.png")
+                                        }
+                                    }
+                                }, 1000);
+                            }, tiempoLaser)
+                        }, tiempoAparicionLaser);
+                    }
+                    break;
+            }
+        }
+
+        function CrearMisil()
+        {
+            if(!lose)  //Previene que el laser rompa bloques al terminar la partida
+            {
+                for(let iCont = 0; iCont < 2; iCont++) //Crea dos misiles a cada lado de la nave
+                {
+                    if(iCont == 0)
+                    {
+                        lft = nave.style.left;
+                    }
+                    else
+                    {                                                                //misil.width
+                        lft = parseInt(nave.style.left) + parseInt(nave.style.width) - 5 + "px";
+                    }
+
+                    misiles.push(new (Clases("Misil"))(nave.style.top, lft));
+
+                    //Crea el intervalo que mueve los misiles
+                    clearInterval(moveMisilInterval);
+                    moveMisilInterval = setInterval(function(){MoveMisil(moveMisilInterval)}, 1000/fps)
+                }
+            }
+        }
+
+        function MoveMisil(moveMisilInterval)
+        {                   
+            for(let iCont = 0; iCont < misiles.length; iCont++)  //Si cualquiera de los misiles está dentro de cualquiera de los bloques se elimina tranto el misil, como el bloque
+            {
+                misiles[iCont].objAsociado.style.top = parseInt(misiles[iCont].objAsociado.style.top)-misiles[iCont].velocidadMisil + "px";
+
+                if(parseInt(misiles[iCont].objAsociado.style.top) < 0) //Si chocan con el techo eliminar el misil
+                {
+                    misiles[iCont].objAsociado.parentNode.removeChild(misiles[iCont].objAsociado);
+                    misiles.splice(iCont, 1);
+                }
+                else
+                {
+                    for(let iCont2 = 0; iCont2 < bloques.length; iCont2++)
+                    {
+                        if((DentroBloque(parseInt(misiles[iCont].objAsociado.style.left), parseInt(misiles[iCont].objAsociado.style.top), bloques[iCont2].objAsociado)) //(Esquinas superiores del misil)
+                            ||(DentroBloque(parseInt(misiles[iCont].objAsociado.style.left) + parseInt(misiles[iCont].objAsociado.style.width), parseInt(misiles[iCont].objAsociado.style.top), bloques[iCont2].objAsociado)))
+                        {
+                            if((parseInt(Math.floor(Math.random() * itemProbability))) == 0)
+                            {
+                                CrearItem(parseInt(misiles[iCont].objAsociado.style.top), parseInt(misiles[iCont].objAsociado.style.left));
+                            }
+                            SumarPuntos(100);
+
+                            misiles[iCont].objAsociado.parentNode.removeChild(misiles[iCont].objAsociado);
+                            misiles.splice(iCont, 1); 
+                            bloques[iCont2].objAsociado.parentNode.removeChild(bloques[iCont2].objAsociado); 
+                            bloques.splice(iCont2, 1);                       
+
+                            iCont2 = bloques.length; //Si ya ha chocado con un bloque pasa al siguiente misil sin comprobar los demas
+                        }
+                    }
+                }                                    
+            }
+
+            if(misiles.length == 0)
+            {
+                clearInterval(moveMisilInterval);
+            }
+        }
+     
+        function TamanoItem(tamanoNave, nuevaWidth, aumento)
+        {
+            //Si esta justo cambiando de tamaño ignora el item
+            if(!cambiandoTamano)
+            {
+                if(tamanoActual != tamanoNave) //Si no esta ya en el tamaño que se quiere
+                {
+                    //V=E/T -> V=(xf-xi)/T 
+                    let velocidad = Math.abs(nuevaWidth-parseInt(nave.style.width)) / (1000*transitionTime); //cada frame deberia aumentar esta cantidad e pixeles, pero no se puden fraccionar pixeles
+                    let setTamanoId = setInterval(function(){CambiarTamNave(aumento)}, (1/velocidad));//por lo que calcula cada cuanto tiempo añade 1 pixel teniendo el mismo resultado
+                    tamanoActual = tamanoNave;                                         // 1/velocidad = num de milisegundos que necesita para añadir 1 pixel
+
+                    setTimeout(function(){nave.style.width=nuevaWidth+"px"; clearInterval(setTamanoId),  cambiandoTamano = false;}, transitionTime*1000)  //Cuando termina el tiempo, cancela el intervalo y corrige el posible margen de error                
+                            
+                    setTimeout(
+                        function()  //Si tras un tiempo sigue siendo grande(si no ha cogido un item de reducción), reduce la nave a tamaño medio de nuevo
+                        {
+                            if(tamanoActual==tamanoNave)
+                            {
+                                velocidad = Math.abs(naveMediaWidth-parseInt(nave.style.width)) / (1000*transitionTime);
+                                let setTamanoId = setInterval(function(){CambiarTamNave(!aumento)}, (1/velocidad));
+                                setTimeout(function(){nave.style.width=naveMediaWidth+"px"; clearInterval(setTamanoId), cambiandoTamano = false}, transitionTime*1000);
+                                tamanoActual = 1;
+                            }
+                        }, 
+                    tiempoCambioTamano);
+                }
+            }
+        }
+
+        function CambiarTamNave(aumento)
+        {            
+            cambiandoTamano = true;
+            if(aumento)
+            {
+                nave.style.width = parseInt(nave.style.width) + 1 + "px";
+            }
+            else
+            {
+                nave.style.width = parseInt(nave.style.width) - 1 + "px";
+            }          
+
+            if(!pelotas[0].pelotaLanzada) //Si la pelota se encuentra en la nave (tiene el item Sticky) se mueve la pelota conforme se cambia el tamaño de la nave  (solo puede haber una pelota con sticky)
+            {
+                pelotas[0].objAsociado.style.left = parseInt(nave.style.left) + parseInt(nave.style.width)/2 - pelotas[0].clientWidth/2 + "px";
+            }
+            
+            ColocarNave(nave.style.width);
+        }
+
+        function Triplicacion()
+        {
+            pelotasTotales = pelotas.length;
+            for(let iCont = 0; iCont < pelotasTotales; iCont++) //Por cada pelota existente crea dos pelotas nuevas
+            {                      
+                if(pelotas.length < pelotasMaximo)
+                {
+                    for(let iCont2 = 0; iCont2 < 2; iCont2++)
+                    {
+                        let X;
+                        let Y;
+                        if(iCont2 == 0) //Bola a su izq
+                        {                                
+                            if(pelotas[iCont].pelotaX-1 == -6) //Si el eje x de la pelota es 5 el siguiente vector seria totalmente horizontal, por lo que la pelota se quedaria atascada
+                            {                                    //Si no es 5 crea una pelota con el vector inmediato a su izquierda y el inmediato a su derecha
+                                X = pelotas[iCont].pelotaX;
+                                Y = pelotas[iCont].pelotaY*-1;
+                            }
+                            else
+                            {
+                                X = pelotas[iCont].pelotaX-1;
+
+                                /*
+                                        |
+                                    2   |   1
+                                ________|________
+                                        |
+                                    3   |   4
+                                        |
+                                */
+
+                                //Si la pelota está en cudrante 1 o 3
+                                if((pelotas[iCont].pelotaX < 0 && pelotas[iCont].pelotaY < 0) || (0 < pelotas[iCont].pelotaX && 0 < pelotas[iCont].pelotaY))
+                                {
+                                    Y = pelotas[iCont].pelotaY+1;
+                                }       //Cuadrante 2                                               Cuadrante 4
+                                else if((0 < pelotas[iCont].pelotaX && pelotas[iCont].pelotaY < 0) || (pelotas[iCont].pelotaX < 0 && 0 < pelotas[iCont].pelotaY))
+                                {
+                                    Y = pelotas[iCont].pelotaY-1;
+                                }
+                                else   // X=0  (totalmente vertical)
+                                {
+                                    if(pelotas[iCont].pelotaY == -6)
+                                    {
+                                        Y = pelotas[iCont].pelotaY+1;
+                                    }
+                                    else  // Y=6
+                                    {
+                                        Y = pelotas[iCont].pelotaY-1;
+                                    }
+                                }
+                            }
+                        }
+                        if(iCont2 == 1)  //Bola a su der
+                        {
+                            if(pelotas[iCont].pelotaX+1 == 6)
+                            {
+                                X = pelotas[iCont].pelotaX;
+                                Y = pelotas[iCont].pelotaY*-1;
+                            }
+                            else
+                            {
+                                X = pelotas[iCont].pelotaX+1;
+
+                                //Si la pelota está en cudrante 1 o 3
+                                if((pelotas[iCont].pelotaX < 0 && pelotas[iCont].pelotaY < 0) || (0 < pelotas[iCont].pelotaX && 0 < pelotas[iCont].pelotaY))
+                                {
+                                    Y = pelotas[iCont].pelotaY-1;
+                                }       //Cuadrante 2                                               Cuadrante 4
+                                else if((0 < pelotas[iCont].pelotaX && pelotas[iCont].pelotaY < 0) || (pelotas[iCont].pelotaX < 0 && 0 < pelotas[iCont].pelotaY))
+                                {
+                                    Y = pelotas[iCont].pelotaY+1;
+                                }
+                                else   // X=0  (totalmente vertical)
+                                {
+                                    if(pelotas[iCont].pelotaY == -6)
+                                    {
+                                        Y = pelotas[iCont].pelotaY+1;
+                                    }
+                                    else  // Y=6
+                                    {
+                                        Y = pelotas[iCont].pelotaY-1;
+                                    }
+                                }
+                            }
+                        }
+
+                        pelotas.push(new (Clases("Pelota"))(pelotas[iCont].objAsociado.style.top, pelotas[iCont].objAsociado.style.left, X, Y, true));  
+                       
+                        if(penetrabilidad)
+                        {
+                            pelotas[pelotas.length-1].objAsociado.src = "pelotaPen.png";
+                        }
+                    }
+                }
+            }
+        }
+
+        function Laser(laser, colisionSprite)
+        {
+            if(!lose && (pelotas[0].pelotaLanzada || sticky))  //Previene que el laser rompa bloques al terminar la partida o en la siguiente partida si se coge el item en el último momento
+            {                                                  //Mientras haya perdido y que haya una pelota en movimiento o tenga el item sticky que dejaria que la pelota estuviera parada en la nave
+                let colision = false;
+            
+                for(let iCont = 0; iCont < bloques.length; iCont++)
+                {
+                    //Si el laser está dentro de un bloque deja de expandirse y crea un sprite de colisión
+                    if(DentroBloque(parseInt(laser.objAsociado.style.left), parseInt(laser.objAsociado.style.top), bloques[iCont].objAsociado)
+                        || DentroBloque(parseInt(laser.objAsociado.style.left) + parseInt(laser.objAsociado.style.width), parseInt(laser.objAsociado.style.top), bloques[iCont].objAsociado))            
+                    {
+                        colision = true;
+                    }
+
+                    //En caso de que la nave se mueva a un bloque más arriba y el laser tenga que reducirse
+                    if(parseInt(laser.objAsociado.style.top) <= parseInt(bloques[iCont].objAsociado.style.top) + parseInt(bloques[iCont].objAsociado.style.height)) //Si el laser está por encima del bloque que se está comprobando
+                    {
+                        if(DentroBloque(parseInt(laser.objAsociado.style.left), parseInt(bloques[iCont].objAsociado.style.top)+1, bloques[iCont].objAsociado) //Comprueba los lados del laser a la altura del bloque que se compruebe y se ajusta el laser
+                            || DentroBloque(parseInt(laser.objAsociado.style.left) + parseInt(laser.objAsociado.style.width), parseInt(bloques[iCont].objAsociado.style.top)+1, bloques[iCont].objAsociado))
+                        {
+                        
+                            let newTop = parseInt(bloques[iCont].objAsociado.style.top) + parseInt(bloques[iCont].objAsociado.style.height) + "px";  
+                            laser.objAsociado.style.height =  parseInt(laser.objAsociado.style.height) - (parseInt(newTop) - parseInt(laser.objAsociado.style.top)) + "px";       
+                            laser.objAsociado.style.top = newTop;              
+
+                            colision = true;
+                        }
+                    }
+                }  
+                
+                if(!colision)  //Mientras no haya colision que siga avanzando el laser
+                {
+                    if(0 < parseInt(laser.objAsociado.style.top))
+                    {
+                        laser.objAsociado.style.height = parseInt(laser.objAsociado.style.height)+velocidadLaser + "px";
+                        laser.objAsociado.style.top = parseInt(laser.objAsociado.style.top)-velocidadLaser + "px";
+                    }
+                    else //Si pasa del techo, se corrige
+                    {
+                        laser.objAsociado.style.height = parseInt(laser.objAsociado.style.height) + parseInt(laser.objAsociado.style.top) + "px";
+                        laser.objAsociado.style.top = "0px";
+                    }
+                }
+                
+                if(colision || (!colision && parseInt(laser.objAsociado.style.top) <= 0))
+                {          
+                    colisionSprite.objAsociado.style.visibility = "visible";     
+                    colisionSprite.objAsociado.style.backgroundPosition = 0 + "px " + 0 + "px";
+
+                    colisionSprite.objAsociado.style.left = parseInt(laser.objAsociado.style.left) + parseInt(laser.objAsociado.style.width)/2 - parseInt(colisionSprite.objAsociado.style.width)/2 + "px"; 
+                    colisionSprite.objAsociado.style.top = parseInt(laser.objAsociado.style.top)+ "px";
+
+                    Animacion(colisionSprite, 0, 0, 64, 100);
+                }
+
+                if(laserAttack) //Si puede destruir un bloque comprueba los bloques con los que está colisionando y los destruye
+                {
+                    laserAttack = false;
+                    for(let iCont = 0; iCont < bloques.length; iCont++)
+                    {
+                        if(DentroBloque(parseInt(laser.objAsociado.style.left), parseInt(laser.objAsociado.style.top)-1, bloques[iCont].objAsociado)
+                            || DentroBloque(parseInt(laser.objAsociado.style.left) + parseInt(laser.objAsociado.style.width), parseInt(laser.objAsociado.style.top)-1, bloques[iCont].objAsociado))
+                        {             
+                            if((parseInt(Math.floor(Math.random() * itemProbability))) == 0)
+                            {                              
+                                CrearItem(parseInt(bloques[iCont].objAsociado.style.top), parseInt(bloques[iCont].objAsociado.style.left));
+                            }
+                            SumarPuntos(100);
+
+
+                            bloques[iCont].objAsociado.parentNode.removeChild(bloques[iCont].objAsociado);
+                            bloques.splice(iCont, 1);
+                        }    
+                    }
+                }
+            }
+        }
+       //#endregion
+
+        function Animacion(objeto, posicionX, posicionY, spriteWidth, frames)
+        {        
+            animaciones++;
+            let animationInterval = setInterval(function()
+            {              
+                objeto.objAsociado.style.backgroundPosition = posicionX + "px " + posicionY + "px";
+                posicionX = posicionX - spriteWidth;
+                    
+                
+                if(animaciones == 0) //Si no quedan items que animar, se elimina el intervalo
+                {
+                    clearInterval(animationInterval);
+                }
+            },frames)
+        }
+
+        function PantallaFinal(mensajeFinal, mensajeBoton)
+        {           
+            mensaje = new (Clases("Mensaje"))(mensajeFinal, fondo.clientHeight/2 + "px", 40);
+
+            setTimeout(function()
+            {
+                botonRestart = new (Clases("Mensaje"))(mensajeBoton, fondo.clientHeight/2 + 50 + "px", 20);
+
+                botonRestart.objAsociado.onclick = function()
+                {
+                    //Elimina todos los bloques
+                    numBlocks = bloques.length;
+                    for(let iCont = 0; iCont < numBlocks; iCont++)
+                    {
+                        bloques[0].objAsociado.parentNode.removeChild(bloques[0].objAsociado);
+                        bloques.splice(0, 1);
+                    }
+
+                    //Resetea las vidas                                  
+                    numVidas = 3;
+                    for(let iCont = 0; iCont < vidasMax; iCont++)
+                    {
+                        if(iCont < numVidas)
+                        {
+                            vidas[iCont].objAsociado.style.visibility = "visible";
+                        }
+                        else
+                        {
+                            vidas[iCont].objAsociado.style.visibility = "hidden";
+                        }
+                    }
+
+                    fondo.removeChild(mensaje.objAsociado);
+                    fondo.removeChild(botonRestart.objAsociado);
+
+                    bloques = CrearMuros();
+                    Reset();
+                    SumarPuntos(-parseInt(document.getElementById("puntos").textContent));
+                }
+            }, 2000);
+        }
+            
+        function AntiBug()
+        {
+            for(let iCont = 0; iCont < pelotas.length; iCont++)
+            {
+                //Si la pelota sale demasiado por el lado:
+                if(parseInt(fondo.clientWidth) - parseInt(pelotas[iCont].objAsociado.style.width)/3 < parseInt(pelotas[iCont].objAsociado.style.left)+parseInt(pelotas[iCont].objAsociado.style.width)/2)  //derecho
+                {
+                    pelotas[iCont].objAsociado.style.left = fondo.clientWidth - parseInt(pelotas[iCont].objAsociado.style.width) + "px";
+                }
+                if(parseInt(pelotas[iCont].objAsociado.style.left)+parseInt(pelotas[iCont].objAsociado.style.width)/2 < parseInt(pelotas[iCont].objAsociado.style.width)/3)  //izquierdo
+                {
+                    pelotas[iCont].objAsociado.style.left = parseInt(pelotas[iCont].objAsociado.style.width) + "px";
+                }
+
+                //si se crea una barrera cuando la pelota se encuentra en su zona de spawn
+                if(barreraActiva)
+                {
+                    if(DentroBloque(parseInt(pelotas[iCont].objAsociado.style.left), parseInt(pelotas[iCont].objAsociado.style.top), barrera.objAsociado[0])
+                    || DentroBloque(parseInt(pelotas[iCont].objAsociado.style.top) + parseInt(pelotas[iCont].objAsociado.style.height), parseInt(pelotas[iCont].objAsociado.style.left), barrera.objAsociado[0]))
+                    {
+                        pelotas[iCont].objAsociado.style.top = parseInt(barrera.objAsociado[0].style.top) - parseInt(pelotas[iCont].objAsociado.style.height)*2 + "px";
+                    }
+                }
+            }
+        }
+
+        function Update()
+        {
+            for(let iCont = 0; iCont < pelotas.length; iCont++)
+            {
+                MoveBall(iCont);
+                
+                CheckCollisionNave(iCont);
+                CheckCollisionBloques(iCont);
+                CheckCollisionPared(iCont);
+
+                if(barreraActiva)
+                {
+                    if(parseInt(pelotas[iCont].objAsociado.style.top) > parseInt(barrera.objAsociado[0].style.top) - parseInt(pelotas[iCont].objAsociado.style.height))
+                    {
+                        pelotas[iCont].pelotaY = pelotas[iCont].pelotaY * -1;
+                    }
+                }
+
+                if(rebote)
+                {
+                    if((parseInt(Math.floor(Math.random() * itemProbability))) == 0)
+                    {
+                        CrearItem(parseInt(pelotas[iCont].objAsociado.style.top), parseInt(pelotas[iCont].objAsociado.style.left));
+                    }
+                    SumarPuntos(100);
+                }
+
+                if(lose)
+                {
+                    if(pelotas.length >= 1 && !pelotas[0].objAsociado.hasAttribute("Lost")) //Mientras haya al menos una pelota en juego
+                    {
+                        lose = false;
+                    }
+                    else
+                    {
+                        pelotas[0].objAsociado.removeAttribute("Lost");
+
+                        numVidas--;
+                            
+                        vidas[numVidas].objAsociado.style.visibility = "hidden";
+                        
+
+                        if(numVidas <= 0)
+                        {
+                            PantallaFinal("GAME OVER", "Try again?")
+
+                            clearInterval(gameIntervalId);
+
+                            document.onmousemove = "";
+                            document.onkeypress = "";          
+                            
+                            //Elimina items. En la pantalla de derrota se debe eliminar antes de pulsar el boton
+                            numItems = items.length;
+                            for(let iCont = 0; iCont < numItems; iCont++)
+                            {
+                                items[0].objAsociado.parentNode.removeChild(items[0].objAsociado);
+                                items.splice(0, 1);
+                            }
+                            animaciones = 0;
+                        }
+                        else
+                        {
+                            lose = false;
+
+                            Reset();
+                        }
+                    }
+                }
+                else
+                {
+                    if(aumentaVFps < contadorFps && fps < limiteFps)
+                    {
+                        fps++;
+                        contadorFps = 0;
+
+                        clearInterval(gameIntervalId);
+                        gameIntervalId = setInterval(Update, 1000/fps);
+                    }
+                    else
+                    {
+                        contadorFps++;
+                    }
+                    console.log(fps);
+                }
+            }
+            if(bloques.length == 0 && !win)   //!win para que solo cree uno
+            {
+                win = true;
+                PantallaFinal("YOU WIN ! !", "Play again?");
+            }
+            
+            AntiBug();
+        }
+
+        function Clases(clase)
+        {
+            if(clase == "Pelota")
+            {
+                class Pelota
+                {
+                    constructor(top, left, pelotaX, pelotaY, pelotaLanzada)
+                    {
+                        let pelota = document.createElement("img");
+                        this.objAsociado = pelota;
+
+                        this.pelotaX = pelotaX;
+                        this.pelotaY = pelotaY;
+                        this.pelotaLanzada = pelotaLanzada; 
+
+                        pelota.name = "pelota";
+                        pelota.src = "pelota.png";
+
+                        pelota.style.top = top;
+                        pelota.style.left = left;
+                        pelota.style.width = "15px" 
+                        pelota.style.height = "15px" 
+
+                        fondo.appendChild(pelota);
+                    }
+                }
+                
+                return Pelota;
+            }
+
+            if(clase == "Bloque")
+            {
+                class Bloque
+                {
+                    constructor(top, left, width, height, tipo)
+                    {
+                        let bloque = document.createElement("img");
+                        this.objAsociado = bloque;
+                       
+                        bloque.name = "Bloque";
+
+                        bloque.style.top = top;
+                        bloque.style.left = left;
+                        bloque.style.width = width; 
+                        bloque.style.height = height;                        
+
+                        switch(tipo)
+                        {
+                            case 0:bloque.src = "bloqueBlanco.png";break;
+                            case 1:bloque.src = "bloqueRojo.png";break;
+                            case 2:bloque.src = "bloqueAmarillo.png";break;
+                            case 3:bloque.src = "bloqueAzul.png";break;
+                            case 4:bloque.src = "bloqueRosa.png";break;
+                            case 5:bloque.src = "bloqueVerde.png";break;
+                            case 6:bloque.src = "bloqueNaranja.png";break;
+                            case 7:bloque.src = "bloqueCeleste.png";break;
+                        }
+
+                        fondo.appendChild(bloque);
+                    }
+                }
+
+                return Bloque;
+            }
+
+            //#region Items
+            if(clase == "Item")
+            {
+                class Item
+                {
+                    constructor(top, left, numItem)
+                    {
+                        let item = document.createElement("div");
+                        this.objAsociado = item;
+                        
+                        this.numItem = numItem;
+
+                        item.name = "Item";
+                        item.style.width = "16px";
+                        item.style.height = "7px";
+                        item.style.top = top;
+                        item.style.left = left;
+                        
+                        item.style.transform = "scale(2)";
+                        item.style.backgroundImage="url('items.png')";
+                        item.style.backgroundPosition = "0px " + -numItem*8 + "px";
+
+                        if(parseInt(item.style.left < 0))   //Si el item spawnea parcialmente fuera del mapa lo devuelve dentro
+                        {
+                            item.style.left = "0px";
+                        }
+                        if(fondo.clientWidth-parseInt(item.style.width) < parseInt(item.style.left))
+                        {
+                            item.style.left = fondo.clientWidth-parseInt(item.style.width)+"px";
+                        }
+
+                        if(numItem == 9)  //el item 9 tiene un sprite más grande
+                        {
+                            item.style.height = "13px";
+                        }
+
+                        fondo.appendChild(item);
+                    }
+                }
+
+                return Item;
+            }
+
+            if(clase == "Misil")
+            {
+                class Misil
+                {
+                    constructor(top, left)
+                    {
+                        let misil = document.createElement("img");
+                        this.objAsociado = misil;
+                        
+                        this.velocidadMisil = 12;
+
+                        misil.name = "Misil";
+                        misil.src = "misil.png" 
+
+                        misil.style.top = top;
+                        misil.style.left = left;
+                        misil.style.width = "5px";
+                        misil.style.height = "15px";
+
+                        fondo.appendChild(misil);
+                    }
+                }
+
+                return Misil;
+            }
+        
+            if(clase == "ModuloLaser")
+            {
+                class ModuloLaser
+                {
+                    constructor(top, left, width, height)
+                    {
+                        let moduloLaser = document.createElement("img");
+                        this.objAsociado = moduloLaser;
+
+                        moduloLaser.name = "ModuloLaser";
+                        moduloLaser.src = "moduloLaser.png" 
+
+                        moduloLaser.style.top = top;
+                        moduloLaser.style.left = left;
+                        moduloLaser.style.width = width;
+                        moduloLaser.style.height = height;
+
+                        fondo.appendChild(moduloLaser);
+                    }
+                }
+
+                return ModuloLaser;
+            }
+
+            if(clase == "Laser")
+            {
+                class Laser
+                {
+                    constructor(top, left, width, height)
+                    {
+                        let laser = document.createElement("img");
+                        this.objAsociado = laser;
+
+                        laser.name = "Laser";
+                        laser.src = "laser.png" 
+
+                        laser.style.top = top;
+                        laser.style.left = left;
+                        laser.style.width = width;
+                        laser.style.height = height;
+
+                        fondo.appendChild(laser);
+                    }
+                }
+
+                return Laser;
+            }
+
+            if(clase == "Colision")
+            {
+                class Colision
+                {
+                    constructor()
+                    {
+                        let colision = document.createElement("div");
+                        this.objAsociado = colision;
+
+                        colision.name = "Colision";
+
+                        colision.style.transform = "scale(2)";
+                        colision.style.backgroundImage="url('colision.png')";
+                        colision.style.visibility="hidden";
+
+                        colision.style.width = "64px";
+                        colision.style.height = "18px";
+
+                        fondo.appendChild(colision);
+                    }
+                }
+
+                return Colision;
+            }
+           
+            if(clase == "Barrera")
+            {
+                class Barrera
+                {
+                    constructor()
+                    {
+                        let barrera = document.createElement("img");
+                        let escudo = document.createElement("img");
+                        let ladoIzq = document.createElement("img");
+                        let ladoDer = document.createElement("img");
+
+                        this.objAsociado = [barrera, escudo, ladoIzq, ladoDer]
+
+                        
+                        barrera.src = "barrera.png";
+                        barrera.style.top = "655px";
+                        barrera.style.left = "0px";
+                        barrera.style.height = "25px";
+                        barrera.style.width = fondo.clientWidth + "px";
+                        barrera.style.visibility = "hidden";
+                        fondo.appendChild(barrera);
+
+
+                        escudo.src = "escudo.png";
+                        escudo.style.top = "655px";
+                        escudo.style.left = fondo.clientWidth/2 + "px";
+                        escudo.style.height = "30px";
+                        escudo.style.width = "25px";
+                        escudo.style.visibility = "hidden";
+                        fondo.appendChild(escudo);
+
+
+                        ladoIzq.src = "ladoBarrera.png";
+                        ladoIzq.style.height = "25px";
+                        ladoIzq.style.width = "6px";
+                        ladoIzq.style.left = barrera.style.left;
+                        ladoIzq.style.top = barrera.style.top;
+                        ladoIzq.style.visibility = "hidden";
+                        fondo.appendChild(ladoIzq);
+
+
+                        ladoDer.src = "ladoBarrera.png";
+                        ladoDer.style.height = "25px";
+                        ladoDer.style.width = "6px";
+                        ladoDer.style.left = parseInt(barrera.style.left) + parseInt(barrera.style.width) - parseInt(ladoDer.style.width)+ "px";
+                        ladoDer.style.top = barrera.style.top;
+                        ladoDer.style.visibility = "hidden";
+                        ladoDer.style.transform = "ScaleX(-1)";
+                        fondo.appendChild(ladoDer);
+                    }
+                }
+
+                return Barrera;
+            }
+            //#endregion
+      
+            if(clase == "Borde")
+            {
+                class Borde
+                {
+                    constructor(top, left, width, height, tipo, transform)
+                    {
+                        let borde = document.createElement("img");
+                        this.objAsociado = borde;
+
+                        switch(tipo)
+                        {
+                            case 0:
+                                borde.src = "borde.png";
+                                borde.name = "Borde";
+                                break;
+                            case 1:
+                                borde.src = "bordeEsquina.png";
+                                borde.name = "BordeEsquina";
+                                break;
+                            case 2:
+                                borde.src = "moduloBorde.png";
+                                borde.name = "ModuloBorde";
+                                break;
+                        }
+
+                        borde.style.top = top;
+                        borde.style.left = left;
+                        borde.style.width = width; 
+                        borde.style.height = height;
+
+                        borde.style.transform = transform;
+                        
+                        fondo.appendChild(borde);
+                    }
+                }
+
+                return Borde;
+            }
+      
+            if(clase == "Vida")
+            {
+                class Vida
+                {
+                    constructor(top, left, width, height)
+                    {
+                        let vida = document.createElement("img");
+                        this.objAsociado = vida;
+
+                        vida.src = "vida.png";
+                        vida.name = "Vida";
+
+
+                        vida.style.top = top;
+                        vida.style.left = left;
+                        vida.style.width = width; 
+                        vida.style.height = height;
+                        
+                        fondo.appendChild(vida);
+                    }
+                }
+
+                return Vida;
+            }
+       
+            if(clase == "Mensaje")
+            {
+                class Mensaje
+                {
+                    constructor(contenido, top, size)
+                    {
+                        let mensaje = document.createElement("p");
+                        this.objAsociado = mensaje;
+
+                        mensaje.textContent = contenido;
+                        mensaje.style.top = top;
+                        mensaje.style.width = "100%";
+                        mensaje.style.textAlign = "center";
+                        mensaje.style.fontSize = size + "px";
+
+                        fondo.appendChild(mensaje);
+                    }
+                }
+
+                return Mensaje
+            }
+        }   
+   
+        window.onload = function()
+        {
+            fondo = document.getElementById("fondo");
+            nave = document.getElementById("nave");  
+
+            //Posicionamiento
+            nave.style.width = "100px";
+            nave.style.height = "16px";
+
+            nave.style.top = fondo.clientHeight - 75 + "px";
+            nave.style.left = fondo.clientWidth/2 - parseInt(nave.style.width)/2 + "px";
+
+            pelotaLado = 15;
+            pelotas = [new (Clases("Pelota"))(parseInt(nave.style.top) - pelotaLado + "px", 
+                                 parseInt(nave.style.left) + parseInt(nave.style.width)/2 - pelotaLado/2 + "px",
+                                 1, 5, false)];
+            pelotas[0].posicionPelota = parseInt(nave.style.width)/2 - pelotaLado/2;//Posicion de la pelota relativa a la nave
+
+            ColocarNave(nave.style.width);
+
+            pelotas[0].objAsociado.style.top = parseInt(nave.style.top) - pelotas[0].objAsociado.style.height + "px";
+            pelotas[0].objAsociado.style.left = parseInt(nave.style.left) + parseInt(nave.style.width)/2 - pelotas[0].objAsociado.style.width/2 + "px";
+
+
+            startMensaje = new (Clases("Mensaje"))("PRESS SPACE TO PLAY", fondo.clientHeight/2 + 100 + "px", 25);
+            startInterval = setInterval(function()
+            {
+                startMensaje.objAsociado.style.visibility = "visible";
+                setTimeout(function()
+                {
+                    startMensaje.objAsociado.style.visibility = "hidden";
+                }, 1000)
+            }, 2000);
+
+           //Variables
+                //Auxiliares
+            win = false;    
+            lose = false;
+            rebote = false;
+            animaciones = 0; //se usa para saber el numero de animaciones activas y parar el intervalo cuando sean 0            
+
+            bordes = [];
+                //Juego
+            naveSpeed = 10;
+
+            itemProbability = 4;
+            itemsDisponibles = 9;
+
+            vidasMax = 5;
+            numVidas = 3;
+            vidas = [];
+            puntos = 0;
+
+            itemsMaximo = 10;
+            pelotasMaximo = 75;
+
+            aumentaVFps = 300; //Cada cuantos frames aumenta la velocidad 1 fps
+            limiteFps = 120;
+            contadorFps = 0;            
+
+                //Items
+            items = [];   
+            itemIntervalId = null; 
+                    //Misiles
+            misiles = [];
+            misilesActivados = false;
+            acumulacionMisiles = 0;
+            tiempoMisil = 1200;
+            duracionMisiles = 12000;   
+            moveMisilInterval = null;  
+                    //Aumento & Reduccion
+            nave.style.transition = "height 1s, width 1s";
+
+            cambiandoTamano = false;
+            navePequenaWidth = 70;  
+            naveMediaWidth = parseInt(nave.style.width);
+            naveGrandeWidth = 130;  
+            transitionTime = .6;  
+            tamanoActual = 1   //0 pequeño, 1 medio, 2 grande
+            tiempoCambioTamano = 10000;
+                    //Sticky
+            sticky = false; 
+            rebotesStickyActual = 3       
+            rebotesStickyMax = 3;      
+                    //Velocidad
+            tiempoVelocidad = 8000;
+            aumentoVelocidad = 20;
+                    //Penetrabilidad
+            penetrabilidad = false;
+            acumulacionPen = 0;
+            tiempoPen = 3000; 
+                    //Laser
+            moduloLaser = null;
+            laser = null;
+            colisionSprite = null;
+
+            laserActivo = false;
+            velocidadLaser = 50;
+            tiempoAparicionLaser = 500;
+            tiempoLaser = 1500;
+            intervaloAtaqueLaser = 100;    
+            laserAttack = false;
+                    //Barrera
+            barrera = new (Clases("Barrera"))();
+            tiempoBarrera = 8000; 
+            barreraActiva = false;
+            acumulacionBarrera = 0;      
+                
+                //Posicionamiento y creación
+            AlturaBloques = 25;
+            columns = 13;
+            rows = 6;
+            separacionBloquesX = 0;  //Se comporta como si hubiera este numero de columnas más
+            separacionBloquesY = 0;  //Pixeles entre filas
+            margenTecho = 100;
+            separacionVidas = 4;
+
+            modulosTecho = 2;
+            modulosPared = 5;
+
+            fps = 60;
+
+            //Funciones
+            bloques = [];
+            bloques = CrearMuros();
+            CrearBordes();
+            CrearUI();
+            document.onkeypress = Nave;
+            document.onmousemove = Nave;
+        }
+    </script>
+
+    <style>
+
+        *
+        {
+            image-rendering: pixelated;
+            position: absolute;
+            float: left;
+            margin: 0px;
+            padding: 0px;
+        }
+
+        body
+        {
+            background-color: black;
+        }
+
+        #fondo
+        { 
+            left: 700px;
+            top: 120px;
+            width: 650px;
+            height: 700px;
+            background-image: url("fondo.png");
+            background-size: 48px;
+        }
+
+
+        #puntos
+        {
+            left: 720px;
+            top: 68px;
+        }
+        #hs
+        {
+            left: 910px;
+            top: 30px;
+            white-space: nowrap;
+        }
+        #puntosHS
+        {
+            left: 970px;
+            top: 68px;
+            white-space: nowrap;
+        }
+        @font-face
+        {
+            font-family: Minecraft;
+            src: url(minecraft.ttf);
+        }
+        p
+        {
+            color: white;
+            font-size: 35px;
+            font-family: Minecraft;
+            text-align: center;
+        }
+        span
+        {
+            display: inline;
+            text-align: center;
+        }
+
+    </style>
+</head>        
+<body>
+    <div>
+        <p id = "puntos">0</p>
+        <p id = "hs">HIGH SCORE</p>
+        <p id = "puntosHS">00000</p>
+    </div>
+    <div id = "fondo">  
+        <div id = "nave">     
+            <img src="naveIzq.png" width="14px" height= "16px">
+            <img src="naveMedio.png" width="10px" height= "13px">
+            <img src="naveDer.png" width="14px" height= "16px">
+        </div>
+    </div>
+</body>    
+</html>
+
